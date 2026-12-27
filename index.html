@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f1ea">
+  <title>Deckwise — Train your memory</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f1ea;
+      --card: #fffefa;
+      --ink: #192c27;
+      --muted: #75817a;
+      --green: #315d4c;
+      --green-dark: #234739;
+      --line: #e4e1d8;
+      --red: #bd514b;
+      --gold: #dfb76a;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% -25%, #fffefa 0, transparent 55%),
+        var(--paper);
+      color: var(--ink);
+    }
+    button { font: inherit; }
+    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    header { height: 82px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 800; letter-spacing: -.7px; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px;
+      color: white; background: var(--green); font-family: Georgia, serif; font-size: 20px;
+    }
+    .header-note { color: var(--muted); font-size: 13px; }
+    main { padding: 22px 0 70px; }
+    .intro { text-align: center; margin: 8px auto 34px; }
+    .eyebrow { color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+    h1 { margin: 10px 0 8px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(38px, 5vw, 57px); font-weight: 500; letter-spacing: -2px; }
+    .intro p { margin: 0; color: var(--muted); font-size: 15px; }
+    .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 22px; align-items: start; }
+    .panel { background: rgba(255,254,250,.82); border: 1px solid var(--line); border-radius: 18px; }
+    .sidebar { padding: 22px 20px; }
+    .section-label { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+    .level-title { display: flex; align-items: baseline; justify-content: space-between; margin: 12px 0 5px; }
+    .level-title strong { font-family: Georgia, serif; font-size: 24px; font-weight: 500; }
+    .level-title span { color: var(--muted); font-size: 12px; }
+    .progress-track { height: 6px; border-radius: 99px; background: #e9e7df; overflow: hidden; margin: 14px 0 19px; }
+    .progress-fill { height: 100%; width: 0; background: var(--green); border-radius: inherit; transition: width .35s ease; }
+    .milestones { display: grid; gap: 5px; }
+    .milestone { display: flex; align-items: center; gap: 10px; min-height: 34px; color: #89918b; font-size: 13px; }
+    .milestone .dot {
+      width: 19px; height: 19px; display: grid; place-items: center; border: 1.5px solid #d9dcd5;
+      border-radius: 50%; font-size: 10px; font-weight: 800; flex: none;
+    }
+    .milestone.active { color: var(--ink); font-weight: 700; }
+    .milestone.active .dot { border-color: var(--green); color: white; background: var(--green); }
+    .milestone.done { color: var(--green); }
+    .milestone.done .dot { border-color: #a6c1ac; background: #e7f0e8; color: var(--green); }
+    .side-divider { height: 1px; background: var(--line); margin: 20px 0 16px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { padding: 12px; border-radius: 12px; background: #f6f5ef; }
+    .stat strong { display: block; font-family: Georgia, serif; font-size: 21px; font-weight: 500; }
+    .stat span { color: var(--muted); font-size: 11px; }
+    .reset { width: 100%; border: 0; background: none; color: #8a918b; font-size: 11px; margin-top: 14px; cursor: pointer; text-align: left; }
+    .reset:hover { color: var(--red); }
+    .game { min-height: 525px; padding: 27px; }
+    .game-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .round-tag { display: inline-flex; align-items: center; gap: 7px; color: var(--green); background: #eaf0e9; padding: 7px 10px; border-radius: 99px; font-size: 11px; font-weight: 800; letter-spacing: .4px; }
+    .round-tag .spark { color: #c29239; font-size: 14px; }
+    .timer { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+    .game-content { text-align: center; padding: 46px 10px 0; }
+    .game-content h2 { font: 500 29px Georgia, serif; letter-spacing: -.6px; margin: 0 0 9px; }
+    .game-content p { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 auto; max-width: 440px; }
+    .card-row { min-height: 143px; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 29px auto 23px; flex-wrap: wrap; }
+    .playing-card {
+      width: 78px; height: 111px; background: white; border: 1px solid #e5e3dd; border-radius: 9px;
+      box-shadow: 0 4px 12px #263b2d12; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: Georgia, serif; font-size: 26px; position: relative; animation: pop .25s ease both;
+    }
+    .playing-card .rank { position: absolute; top: 6px; left: 8px; font-size: 14px; line-height: 1; }
+    .playing-card .suit { font-size: 32px; line-height: 1; margin-top: 9px; }
+    .red { color: #b94c48; }
+    @keyframes pop { from { opacity: 0; transform: translateY(7px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .button {
+      border: 0; border-radius: 10px; background: var(--green); color: white; padding: 13px 22px;
+      font-weight: 700; font-size: 13px; cursor: pointer; transition: background .15s, transform .15s;
+    }
+    .button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .button.secondary { border: 1px solid var(--line); background: white; color: var(--ink); }
+    .button.secondary:hover { background: #f8f7f2; }
+    .helper { margin-top: 12px !important; font-size: 11px !important; }
+    .recall-area { margin-top: 28px; text-align: left; }
+    .recall-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+    .recall-head strong { font-size: 12px; }
+    .recall-head span { color: var(--muted); font-size: 11px; }
+    .slots { min-height: 48px; padding: 7px; border: 1px dashed #d8d9d1; border-radius: 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: #fbfaf6; }
+    .slot { width: 31px; height: 32px; display: grid; place-items: center; border: 1px solid #e7e5df; border-radius: 6px; background: white; font: 15px Georgia, serif; position: relative; }
+    .slot button { position: absolute; inset: 0; opacity: 0; cursor: pointer; border: 0; background: transparent; }
+    .slot:hover button { opacity: 1; background: #fffffff0; color: var(--red); font-size: 18px; }
+    .slot.empty { color: #c8cbc4; background: transparent; }
+    .deck { display: grid; grid-template-columns: repeat(13, minmax(32px, 1fr)); gap: 5px; margin: 11px 0 17px; }
+    .deck-card { height: 42px; border: 1px solid #e6e4dd; border-radius: 7px; background: white; color: var(--ink); cursor: pointer; font: 13px Georgia, serif; }
+    .deck-card:hover:not(:disabled) { border-color: #99b19f; background: #f4f8f3; }
+    .deck-card:disabled { opacity: .32; cursor: default; }
+    .actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .action-group { display: flex; gap: 8px; }
+    .actions .button { padding: 10px 15px; font-size: 12px; }
+    .feedback { margin: 17px auto 0; padding: 14px; border-radius: 11px; text-align: left; font-size: 12px; line-height: 1.5; }
+    .feedback.good { color: #28553f; background: #eaf3eb; }
+    .feedback.try { color: #815d28; background: #f8f0df; }
+    .feedback strong { display: block; font-size: 14px; margin-bottom: 3px; }
+    .answer-line { margin-top: 7px; color: #52635a; }
+    .welcome-mark { font-family: Georgia, serif; color: var(--green); font-size: 34px; letter-spacing: 6px; margin: 2px 0 15px; }
+    .method { display: flex; justify-content: center; gap: 22px; margin: 27px auto 29px; color: #5d6c63; font-size: 11px; }
+    .method span { display: flex; align-items: center; gap: 6px; }
+    .method b { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: #edf1e9; color: var(--green); font-size: 10px; }
+    .complete { color: var(--green); font-size: 42px; margin-bottom: 10px; }
+    .hidden { display: none !important; }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 26px, 600px); }
+      header { height: 68px; }
+      .header-note { font-size: 11px; }
+      main { padding-top: 12px; }
+      .intro { margin-bottom: 24px; }
+      .intro p { font-size: 13px; }
+      .layout { grid-template-columns: 1fr; gap: 13px; }
+      .sidebar { padding: 16px; }
+      .milestones { grid-template-columns: repeat(4, 1fr); gap: 2px; }
+      .milestone { font-size: 11px; gap: 5px; min-height: 28px; }
+      .milestone .dot { width: 17px; height: 17px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .side-divider { margin: 14px 0 12px; }
+      .game { min-height: 490px; padding: 19px 15px; }
+      .game-content { padding-top: 36px; }
+      .game-content h2 { font-size: 26px; }
+      .playing-card { width: 62px; height: 91px; font-size: 22px; }
+      .playing-card .suit { font-size: 27px; }
+      .card-row { gap: 7px; }
+      .deck { grid-template-columns: repeat(7, minmax(30px, 1fr)); }
+      .method { gap: 9px; font-size: 10px; }
+    }
+    @media (max-width: 390px) {
+      .milestones { grid-template-columns: repeat(2, 1fr); }
+      .playing-card { width: 54px; height: 80px; }
+      .method { flex-direction: column; align-items: center; gap: 7px; }
+      .game-content { padding-top: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><div class="brand-mark">♠</div>deckwise</div>
+      <div class="header-note">A little practice. A remarkable memory.</div>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="eyebrow">Your memory, trained</div>
+        <h1>Make a deck unforgettable.</h1>
+        <p>Build up from a few cards to all 52, one focused round at a time.</p>
+      </section>
+      <div class="layout">
+        <aside class="panel sidebar">
+          <div class="section-label">Your training path</div>
+          <div class="level-title"><strong id="levelName">First cards</strong><span id="levelCount">3 cards</span></div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="milestones" id="milestones"></div>
+          <div class="side-divider"></div>
+          <div class="stats">
+            <div class="stat"><strong id="statRounds">0</strong><span>rounds practiced</span></div>
+            <div class="stat"><strong id="statBest">—</strong><span>best accuracy</span></div>
+          </div>
+          <button class="reset" id="resetProgress" type="button">Reset training progress</button>
+        </aside>
+        <section class="panel game" aria-live="polite">
+          <div class="game-top">
+            <div class="round-tag"><span class="spark">✦</span><span id="roundLabel">READY WHEN YOU ARE</span></div>
+            <div class="timer" id="timer"></div>
+          </div>
+          <div id="welcome" class="game-content">
+            <div class="welcome-mark">♠ ♥ ♦ ♣</div>
+            <h2 id="welcomeTitle">Start with three.</h2>
+            <p id="welcomeCopy">Take a moment to study the cards. Then recall them in the same order. If a round is tricky, you can always practice this level again.</p>
+            <div class="method"><span><b>1</b> Study the sequence</span><span><b>2</b> Recall in order</span><span><b>3</b> Grow your deck</span></div>
+            <button class="button" id="startButton" type="button">Start a practice round <span aria-hidden="true">→</span></button>
+            <p class="helper">Your progress is saved on this device.</p>
+          </div>
+          <div id="study" class="game-content hidden">
+            <h2>Take a good look.</h2>
+            <p>Memorize the cards and their order. When you're ready, begin recall.</p>
+            <div class="card-row" id="studyCards"></div>
+            <button class="button" id="readyButton" type="button">I’m ready to recall →</button>
+            <p class="helper">No rush. Take the time you need.</p>
+          </div>
+          <div id="recall" class="hidden">
+            <div class="game-content" style="padding-top:35px">
+              <h2>Put them in order.</h2>
+              <p>Tap each card in the sequence you remember. Your picks appear below.</p>
+            </div>
+            <div class="recall-area">
+              <div class="recall-head"><strong>Your sequence</strong><span id="pickCount">0 selected</span></div>
+              <div class="slots" id="slots"></div>
+              <div class="deck" id="deck"></div>
+              <div class="actions">
+                <button class="button secondary" id="clearButton" type="button">Clear picks</button>
+                <div class="action-group"><button class="button secondary" id="backButton" type="button">See cards again</button><button class="button" id="checkButton" type="button" disabled>Check recall</button></div>
+              </div>
+              <div id="feedback" class="feedback hidden"></div>
+            </div>
+          </div>
+          <div id="finished" class="game-content hidden">
+            <div class="complete">✦</div>
+            <h2>A full deck, remembered.</h2>
+            <p>You’ve completed every training milestone. Keep practicing to sharpen your recall and make it stick.</p>
+            <div class="method"><span><b>52</b> cards in the deck</span><span><b id="finishRounds">0</b> rounds practiced</span></div>
+            <button class="button" id="fullPracticeButton" type="button">Practice the full deck again →</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      "use strict";
+      var stages = [3, 5, 8, 12, 16, 24, 32, 52];
+      var suits = [
+        { symbol: "♠", name: "Spades", red: false },
+        { symbol: "♥", name: "Hearts", red: true },
+        { symbol: "♦", name: "Diamonds", red: true },
+        { symbol: "♣", name: "Clubs", red: false }
+      ];
+      var ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+      var names = ["First cards", "Build a sequence", "Growing recall", "Longer runs", "Half a deck", "Deep practice", "Nearly there", "Full deck"];
+      var cards = [];
+      suits.forEach(function (suit, suitIndex) {
+        ranks.forEach(function (rank, rankIndex) {
+          cards.push({ id: suitIndex * 13 + rankIndex, rank: rank, suit: suit.symbol, suitName: suit.name, red: suit.red });
+        });
+      });
+      var saved = loadProgress();
+      var stageIndex = saved.stage;
+      var rounds = saved.rounds;
+      var best = saved.best;
+      var trainingOrder = saved.order ? saved.order.map(function (id) { return cards[id]; }) : shuffledDeck();
+      var sequence = [];
+      var picks = [];
+      var recallSeconds = 0;
+      var timerId = null;
+      var answered = false;
+      var $ = function (id) { return document.getElementById(id); };
+      var screens = ["welcome", "study", "recall", "finished"];
+
+      function loadProgress() {
+        try {
+          var value = JSON.parse(localStorage.getItem("deckwise-progress") || "{}");
+          var validOrder = Array.isArray(value.order) && value.order.length === 52 &&
+            value.order.every(function (id) { return Number.isInteger(id) && id >= 0 && id < 52; }) &&
+            new Set(value.order).size === 52;
+          return {
+            stage: Number.isInteger(value.stage) ? Math.max(0, Math.min(7, value.stage)) : 0,
+            rounds: Number.isInteger(value.rounds) && value.rounds >= 0 ? value.rounds : 0,
+            best: typeof value.best === "number" && value.best >= 0 && value.best <= 100 ? value.best : null,
+            completed: value.completed === true,
+            order: validOrder ? value.order : null
+          };
+        } catch (error) {
+          return { stage: 0, rounds: 0, best: null, completed: false, order: null };
+        }
+      }
+
+      var completed = saved.completed;
+
+      function shuffledDeck() {
+        var shuffled = cards.slice();
+        for (var index = shuffled.length - 1; index > 0; index -= 1) {
+          var otherIndex = Math.floor(Math.random() * (index + 1));
+          var card = shuffled[index];
+          shuffled[index] = shuffled[otherIndex];
+          shuffled[otherIndex] = card;
+        }
+        return shuffled;
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem("deckwise-progress", JSON.stringify({
+            stage: stageIndex,
+            rounds: rounds,
+            best: best,
+            completed: completed,
+            order: trainingOrder.map(function (card) { return card.id; })
+          }));
+        } catch (error) {
+          // The game remains playable when browser storage is unavailable.
+        }
+      }
+
+      function showScreen(name) {
+        screens.forEach(function (screen) { $(screen).classList.toggle("hidden", screen !== name); });
+      }
+
+      function renderProgress() {
+        var count = stages[stageIndex];
+        $("levelName").textContent = names[stageIndex];
+        $("levelCount").textContent = count + (count === 1 ? " card" : " cards");
+        $("progressFill").style.width = (stageIndex / (stages.length - 1) * 100) + "%";
+        $("milestones").innerHTML = stages.map(function (size, index) {
+          var state = index < stageIndex ? "done" : index === stageIndex ? "active" : "";
+          return '<div class="milestone ' + state + '"><span class="dot">' + (index < stageIndex ? "✓" : size) + '</span><span>' + size + ' cards</span></div>';
+        }).join("");
+        $("statRounds").textContent = rounds;
+        $("statBest").textContent = best === null ? "—" : best + "%";
+        $("welcomeTitle").textContent = stageIndex === 7 ? "Ready for the full deck?" : "Start with " + count + ".";
+        $("welcomeCopy").textContent = stageIndex === 7
+          ? "All 52 cards are unlocked. Study a shuffled deck, then recall every card in order. Your progress stays saved as you keep practicing."
+          : "Take a moment to study the cards. Then recall them in the same order. If a round is tricky, you can always practice this level again.";
+        $("roundLabel").textContent = "LEVEL " + (stageIndex + 1) + " OF " + stages.length;
+      }
+
+      function cardMarkup(card, index) {
+        return '<div class="playing-card ' + (card.red ? "red" : "") + '" style="animation-delay:' + (index * 65) + 'ms"><span class="rank">' +
+          card.rank + card.suit + '</span><span class="suit">' + card.suit + '</span></div>';
+      }
+
+      function startRound() {
+        if (stageIndex >= stages.length) {
+          showScreen("finished");
+          $("finishRounds").textContent = rounds;
+          $("roundLabel").textContent = "ALL MILESTONES COMPLETE";
+          return;
+        }
+        sequence = trainingOrder.slice(0, stages[stageIndex]);
+        picks = [];
+        answered = false;
+        $("timer").textContent = "";
+        $("studyCards").innerHTML = sequence.map(cardMarkup).join("");
+        $("roundLabel").textContent = "LEVEL " + (stageIndex + 1) + " · " + sequence.length + " CARDS";
+        $("feedback").className = "feedback hidden";
+        showScreen("study");
+      }
+
+      function beginRecall() {
+        showScreen("recall");
+        picks = [];
+        recallSeconds = 0;
+        $("timer").textContent = "00:00";
+        renderDeck();
+        renderPicks();
+        clearInterval(timerId);
+        timerId = setInterval(function () {
+          recallSeconds += 1;
+          $("timer").textContent = String(Math.floor(recallSeconds / 60)).padStart(2, "0") + ":" + String(recallSeconds % 60).padStart(2, "0");
+        }, 1000);
+      }
+
+      function renderDeck() {
+        $("deck").innerHTML = cards.map(function (card) {
+          var selected = picks.some(function (picked) { return picked.id === card.id; });
+          return '<button type="button" class="deck-card ' + (card.red ? "red" : "") + '" data-card="' + card.id + '"' +
+            (selected || answered ? " disabled" : "") + ' aria-label="' + card.rank + " of " + card.suitName + '">' + card.rank + card.suit + '</button>';
+        }).join("");
+      }
+
+      function renderPicks() {
+        var blanks = sequence.length - picks.length;
+        $("slots").innerHTML = picks.map(function (card, index) {
+          return '<span class="slot ' + (card.red ? "red" : "") + '">' + card.rank + card.suit +
+            '<button type="button" data-remove="' + index + '" aria-label="Remove ' + card.rank + ' of ' + card.suitName + '">×</button></span>';
+        }).join("") + Array.from({ length: blanks }, function () {
+          return '<span class="slot empty">·</span>';
+        }).join("");
+        $("pickCount").textContent = picks.length + " of " + sequence.length + " selected";
+        $("checkButton").disabled = picks.length !== sequence.length || answered;
+      }
+
+      function evaluate() {
+        if (picks.length !== sequence.length || answered) return;
+        answered = true;
+        clearInterval(timerId);
+        var correct = picks.reduce(function (total, card, index) {
+          return total + (card.id === sequence[index].id ? 1 : 0);
+        }, 0);
+        var accuracy = Math.round(correct / sequence.length * 100);
+        rounds += 1;
+        best = best === null ? accuracy : Math.max(best, accuracy);
+        var passed = correct === sequence.length;
+        if (passed && stageIndex < stages.length - 1) stageIndex += 1;
+        if (passed && sequence.length === 52) completed = true;
+        saveProgress();
+        renderProgress();
+        $("feedback").className = "feedback " + (passed ? "good" : "try");
+        $("feedback").innerHTML = passed
+          ? "<strong>Perfect recall — " + accuracy + "%!</strong>" +
+            (stageIndex === stages.length - 1 && sequence.length === 52 ? "You did it. You recalled the entire deck in order!" : "Next up: " + stages[stageIndex] + " cards. Keep building that memory.") +
+            '<div class="answer-line">Time to recall: ' + $("timer").textContent + "</div>"
+          : "<strong>" + correct + " of " + sequence.length + " in the right position — " + accuracy + "%</strong>" +
+            "That’s useful practice. Take a look at the sequence and try this level again." +
+            '<div class="answer-line">Correct order: ' + sequence.map(function (card) { return '<span class="' + (card.red ? "red" : "") + '">' + card.rank + card.suit + "</span>"; }).join("  ") + "</div>";
+        $("feedback").classList.remove("hidden");
+        renderDeck();
+        renderPicks();
+        $("checkButton").textContent = passed ? (sequence.length === 52 ? "Finish training →" : "Continue to next level →") : "Practice this level again →";
+        $("checkButton").disabled = false;
+      }
+
+      $("startButton").addEventListener("click", startRound);
+      $("readyButton").addEventListener("click", beginRecall);
+      $("backButton").addEventListener("click", function () {
+        clearInterval(timerId);
+        $("timer").textContent = "";
+        $("roundLabel").textContent = "LEVEL " + (stageIndex + 1) + " · " + sequence.length + " CARDS";
+        $("studyCards").innerHTML = sequence.map(cardMarkup).join("");
+        showScreen("study");
+      });
+      $("clearButton").addEventListener("click", function () {
+        if (!answered) { picks = []; renderDeck(); renderPicks(); }
+      });
+      $("checkButton").addEventListener("click", function () {
+        if (!answered) { evaluate(); return; }
+        if (completed && sequence.length === 52 && picks.every(function (card, index) { return card.id === sequence[index].id; })) {
+          showScreen("finished");
+          $("finishRounds").textContent = rounds;
+          $("roundLabel").textContent = "ALL MILESTONES COMPLETE";
+          return;
+        }
+        startRound();
+      });
+      $("deck").addEventListener("click", function (event) {
+        var button = event.target.closest("[data-card]");
+        if (!button || answered) return;
+        var card = cards[Number(button.getAttribute("data-card"))];
+        if (card && picks.length < sequence.length && !picks.some(function (picked) { return picked.id === card.id; })) {
+          picks.push(card);
+          renderDeck();
+          renderPicks();
+        }
+      });
+      $("slots").addEventListener("click", function (event) {
+        var button = event.target.closest("[data-remove]");
+        if (!button || answered) return;
+        picks.splice(Number(button.getAttribute("data-remove")), 1);
+        renderDeck();
+        renderPicks();
+      });
+      $("resetProgress").addEventListener("click", function () {
+        if (!window.confirm("Reset your level, rounds, and best accuracy?")) return;
+        stageIndex = 0;
+        rounds = 0;
+        best = null;
+        completed = false;
+        trainingOrder = shuffledDeck();
+        saveProgress();
+        renderProgress();
+        clearInterval(timerId);
+        $("timer").textContent = "";
+        showScreen("welcome");
+      });
+      $("fullPracticeButton").addEventListener("click", startRound);
+
+      renderProgress();
+      if (completed) {
+        showScreen("finished");
+        $("finishRounds").textContent = rounds;
+        $("roundLabel").textContent = "ALL MILESTONES COMPLETE";
+      }
+    }());
+  </script>
+</body>
+</html>
